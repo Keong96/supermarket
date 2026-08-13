@@ -1,0 +1,67 @@
+<%- include('header.ejs', { user: user }) %>
+
+    <div class="row justify-content-center mt-5">
+      <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm">
+          <div class="card-header bg-primary text-white text-center py-3">
+            <h4 class="mb-0">我的个人资料</h4>
+          </div>
+          <div class="card-body p-4">
+            <form id="profileForm">
+              <div class="mb-3">
+                <label for="username" class="form-label fw-bold">用户名:</label>
+                <input type="text" class="form-control" id="username" value="<%= user.username %>" disabled>
+              </div>
+              <div class="mb-3">
+                <label for="name" class="form-label fw-bold">姓名:</label>
+                <input type="text" class="form-control" id="name" name="name" value="<%= user.name %>" placeholder="请输入姓名">
+              </div>
+              <div class="mb-3">
+                <label for="phone" class="form-label fw-bold">电话:</label>
+                <input type="tel" class="form-control" id="phone" name="phone" value="<%= user.phone %>" placeholder="请输入电话号码">
+              </div>
+              <div class="mb-3">
+                <label for="address" class="form-label fw-bold">送货地址:</label>
+                <textarea class="form-control" id="address" name="address" rows="3" placeholder="请输入送货地址"><%= user.address %></textarea>
+              </div>
+              <button type="submit" class="btn btn-success w-100 py-2 mt-3">保存更改</button>
+              <div id="message" class="alert mt-3 d-none" role="alert"></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 内联 JavaScript -->
+    <script>
+      document.getElementById('profileForm').addEventListener('submit', async function(event) {
+        event.preventDefault();
+
+        const name = document.getElementById('name').value;
+        const phone = document.getElementById('phone').value;
+        const address = document.getElementById('address').value;
+        const messageDiv = document.getElementById('message');
+
+        messageDiv.classList.add('d-none');
+        messageDiv.textContent = '';
+        messageDiv.classList.remove('alert-success', 'alert-danger');
+
+        try {
+          const response = await axios.put('/api/user/profile', { name, phone, address });
+          messageDiv.textContent = response.data.message;
+          messageDiv.classList.add('alert-success');
+          messageDiv.classList.remove('d-none');
+          // 刷新页面或更新UI以显示最新数据
+          // window.location.reload(); 也可以，但可能不够平滑
+          // 简单起见，这里只更新消息，如果数据量大或需要精确反映，可以手动更新表单字段
+        } catch (error) {
+          const errorMessage = error.response?.data?.message || '更新个人资料失败，请重试。';
+          messageDiv.textContent = errorMessage;
+          messageDiv.classList.add('alert-danger');
+          messageDiv.classList.remove('d-none');
+          console.error('Update profile error:', error);
+        }
+      });
+    </script>
+
+<%- include('footer.ejs') %>

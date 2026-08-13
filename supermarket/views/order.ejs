@@ -1,0 +1,247 @@
+<%- include('header.ejs', { user: user }) %>
+
+  <style>
+    .order-card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px var(--shadow-light);
+      margin-bottom: 1.5rem;
+      transition: transform 0.2s ease-in-out;
+    }
+    .order-card:hover {
+      transform: translateY(-2px);
+    }
+    .order-header {
+      background-color: #fff;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      border-radius: 12px 12px 0 0;
+      padding: 1rem 1.25rem;
+    }
+    .order-body {
+      background-color: #fcfcfc;
+      padding: 1.25rem;
+    }
+    .order-footer {
+      background-color: #fff;
+      border-top: 1px solid rgba(0,0,0,0.05);
+      border-radius: 0 0 12px 12px;
+      padding: 1rem 1.25rem;
+    }
+    .order-item-img {
+      width: 55px;
+      height: 55px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.05);
+    }
+    .status-badge {
+      font-size: 0.85rem;
+      padding: 0.35em 0.7em;
+      border-radius: 20px;
+    }
+    .status-pending { background-color: #ffeeb3; color: #856404; }
+    .status-processing { background-color: #cce5ff; color: #004085; }
+    .status-shipped { background-color: #d1ecf1; color: #0c5460; }
+    .status-completed { background-color: #d4edda; color: #155724; }
+    .status-cancelled { background-color: #e2e3e5; color: #383d41; }
+  </style>
+
+  <div class="row justify-content-center mt-5">
+    <div class="col-lg-9 col-md-10">
+      <h3 class="mb-4 fw-bold">我的订单</h3>
+
+      <div id="orders-container">
+        <% if (orders.length === 0) { %>
+          <!-- 空订单状态提示 -->
+          <div class="text-center py-5">
+            <p class="text-muted mb-3 fs-5">您还没有任何订单记录</p>
+            <p class="text-muted small">快去挑选您心仪的商品吧！</p>
+            <a href="/products" class="btn btn-primary px-4 py-2 mt-2">去购物</a>
+            <div class="mt-4">
+              <img src="https://img.icons8.com/color/96/000000/order-history.png" alt="No Orders" style="opacity: 0.4;">
+            </div>
+          </div>
+        <% } else { %>
+          
+          <!-- EJS 循环直接渲染订单 -->
+          <% orders.forEach(function(order) { %>
+            <% 
+              // 处理状态文字和样式
+              const statusMap = {
+                'pending': { text: '待付款', class: 'status-pending' },
+                'processing': { text: '处理中', class: 'status-processing' },
+                'shipped': { text: '已发货', class: 'status-shipped' },
+                'delivered': { text: '已送达', class: 'status-completed' },
+                'completed': { text: '已完成', class: 'status-completed' },
+                'cancelled': { text: '已取消', class: 'status-cancelled' }
+              };
+              const statusInfo = statusMap[order.order_status] || { text: order.order_status, class: 'status-cancelled' };
+              const orderDate = new Date(order.created_at).toLocaleString('zh-CN', { hour12: false });
+            %>
+            
+            <div class="card order-card shadow-sm">
+              <div class="order-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                  <span class="text-muted small">订单号：</span>
+                  <span class="fw-bold text-dark me-3"><%= order.order_sn %></span>
+                  <span class="text-muted small d-block d-sm-inline"><%= orderDate %></span>
+                </div>
+                <span class="status-badge <%= statusInfo.class %>"><%= statusInfo.text %></span>
+              </div>
+              
+              <!-- 订单内商品列表 -->
+              <div class="order-body">
+                <% order.items.forEach(function(item) { %>
+                  <div class="d-flex align-items-center py-2 border-bottom last-border-none">
+                    <img src="<%= item.image_url || '/uploads/default.jpg' %>" class="order-item-img me-3" alt="<%= item.product_name %>">
+                    <div class="flex-grow-1 min-w-0">
+                      <h6 class="text-truncate mb-1" style="font-size: 0.9rem;"><%= item.product_name %></h6>
+                      <small class="text-muted">价格: RM <%= parseFloat(item.item_price).toFixed(2) %></small>
+                    </div>
+                    <div class="text-end ps-2">
+                      <span class="text-dark small">x<%= item.quantity %></span>
+                    </div>
+                  </div>
+                <% }); %>
+              </div>
+
+              <!-- 订单卡片尾部 -->
+              <div class="order-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                  <span class="text-muted small">收货地址：</span>
+                  <span class="text-dark small"><%= order.shipping_address %></span>
+                </div>
+                <div class="text-end">
+                  <div class="mb-2">
+                    <span class="text-muted small me-1">实付款:</span>
+                    <span class="fs-4 fw-bold text-danger">RM <%= parseFloat(order.total_amount).toFixed(2) %></span>
+                  </div>
+                  <div class="order-actions">
+                    <% if (order.order_status === 'pending') { %>
+                      <button class="btn btn-sm btn-outline-danger me-2 cancel-btn" data-order-id="<%= order.id %>">取消订单</button>
+                      <button class="btn btn-sm btn-primary pay-btn" data-order-id="<%= order.id %>">立即付款</button>
+                    <% } %>
+                    <button class="btn btn-sm btn-outline-secondary detail-btn" 
+                            data-order-sn="<%= order.order_sn %>"
+                            data-order-date="<%= orderDate %>"
+                            data-shipping="<%= order.shipping_address %>"
+                            data-items='<%= JSON.stringify(order.items) %>'>
+                      订单详情
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% }); %>
+
+        <% } %>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const ordersContainer = document.getElementById('orders-container');
+
+    // 处理交互事件
+    ordersContainer.addEventListener('click', async function(event) {
+      const target = event.target;
+      
+      // 1. 取消订单操作 (仍然使用 Axios 发送 POST 请求更改数据库状态，成功后刷新页面)
+      if (target.classList.contains('cancel-btn')) {
+        const orderId = target.dataset.orderId;
+        
+        Swal.fire({
+          title: '确定取消该订单吗？',
+          text: '取消后，库存将重新释放供他人购买。',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#ff5000',
+          cancelButtonColor: '#6c757d',
+          confirmButtonText: '确定取消',
+          cancelButtonText: '暂不取消'
+        }).then(async (result) => {
+          if (result.isConfirmed) {
+            try {
+              await axios.put(`/api/admin/orders/${orderId}/status`, { order_status: 'cancelled' });
+              Swal.fire({
+                title: '取消成功',
+                text: '您的订单已成功取消。',
+                icon: 'success',
+                timer: 1000,
+                showConfirmButton: false
+              }).then(() => {
+                window.location.reload(); // 简单地刷新页面重新渲染最新数据
+              });
+            } catch (error) {
+              Swal.fire('取消失败', error.response?.data?.message || '服务器繁忙，请稍后再试。', 'error');
+            }
+          }
+        });
+      }
+
+      // 2. 模拟付款操作
+      if (target.classList.contains('pay-btn')) {
+        const orderId = target.dataset.orderId;
+        Swal.fire({
+          title: '在线支付',
+          text: '我们将扣款与状态更新流程。',
+          icon: 'info',
+          showCancelButton: true,
+          confirmButtonColor: '#28a745',
+          confirmButtonText: '确认付款',
+          cancelButtonText: '稍后付款'
+        }).then(async (result) => {
+          if (result.isConfirmed) {
+            try {
+              await axios.put(`/api/admin/orders/${orderId}/status`, { order_status: 'processing' });
+              Swal.fire({
+                title: '支付成功！',
+                text: '系统已成功接收到您的付款。',
+                icon: 'success',
+                timer: 1000,
+                showConfirmButton: false
+              }).then(() => {
+                window.location.reload();
+              });
+            } catch (error) {
+              Swal.fire('支付失败', '付款失败，请重新尝试。', 'error');
+            }
+          }
+        });
+      }
+
+      // 3. 详情弹窗操作（直接读取本地 HTML 属性上的 JSON 数据，完全不需要发起网络请求）
+      if (target.classList.contains('detail-btn')) {
+        const orderSn = target.dataset.orderSn;
+        const orderDate = target.dataset.orderDate;
+        const shipping = target.dataset.shipping;
+        const items = JSON.parse(target.dataset.items);
+        
+        let itemsHtml = items.map(item => `
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <span class="text-dark small text-start me-3">${item.product_name} (x${item.quantity})</span>
+            <span class="text-muted small">RM ${parseFloat(item.item_price).toFixed(2)}</span>
+          </div>
+        `).join('');
+
+        Swal.fire({
+          title: `订单明细 (${orderSn})`,
+          html: `
+            <div class="text-start" style="font-size: 0.9rem;">
+              <p class="mb-1"><strong>下单日期:</strong> ${orderDate}</p>
+              <p class="mb-3"><strong>收货信息:</strong> ${shipping}</p>
+              <div class="border-top pt-2">
+                <strong>商品项：</strong>
+                ${itemsHtml}
+              </div>
+            </div>
+          `,
+          confirmButtonColor: '#ff5000',
+          confirmButtonText: '关闭'
+        });
+      }
+    });
+  </script>
+
+<%- include('footer.ejs') %>

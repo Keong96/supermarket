@@ -1,0 +1,135 @@
+</main>
+
+<!-- Bootstrap JS CDN -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+<!-- Axios CDN -->
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<!-- 内联 JavaScript (通常放在footer中，便于DOM加载完毕) -->
+<script>
+  // 全局购物车状态管理 (简化版，实际应用可能用localStorage或Vuex/React Context)
+  let cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+  // 更新购物车数量显示
+  function updateCartCount() {
+    const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+    document.getElementById('cartItemCount').textContent = totalCount;
+    if (totalCount === 0) {
+      document.getElementById('cartItemCount').classList.add('d-none');
+    } else {
+      document.getElementById('cartItemCount').classList.remove('d-none');
+    }
+  }
+
+  // 更新购物车侧边栏
+  function updateCartDrawer() {
+    const drawerItemsList = document.getElementById('drawer-items-list');
+    const drawerEmptyMsg = document.getElementById('drawer-empty-msg');
+    const drawerTotal = document.getElementById('drawer-total');
+
+    drawerItemsList.innerHTML = '';
+
+    if (cart.length === 0) {
+      drawerEmptyMsg.classList.remove('d-none');
+    } else {
+      drawerEmptyMsg.classList.add('d-none');
+      let total = 0;
+      cart.forEach(item => {
+        total += item.price * item.quantity;
+        // 重构为卡片布局，使用 flex-shrink-0 和 min-w-0 防止图片及文字溢出，完美适配小屏幕
+        const itemElement = `
+          <div class="list-group-item py-3">
+            <div class="d-flex align-items-start gap-2">
+              <!-- 商品图片 -->
+              <img src="${item.image_url || '/uploads/default.jpg'}" class="cart-item-image rounded flex-shrink-0" alt="${item.name}">
+              
+              <!-- 垂直排布的信息列 -->
+              <div class="flex-grow-1 min-w-0">
+                <h6 class="text-truncate-2 mb-1">${item.name}</h6>
+                
+                <!-- 底部价格与加减操作栏并排 -->
+                <div class="d-flex align-items-center justify-content-between mt-2 flex-wrap gap-2">
+                  <span class="text-danger fw-bold" style="font-size: 0.95rem;">RM ${item.price.toFixed(2)}</span>
+                  
+                  <!-- 加减数量控制区 -->
+                  <div class="d-flex align-items-center cart-item-controls">
+                    <button class="btn btn-sm btn-outline-secondary decrease-quantity" data-product-id="${item.id}">-</button>
+                    <span class="fw-bold px-2">${item.quantity}</span>
+                    <button class="btn btn-sm btn-outline-secondary increase-quantity" data-product-id="${item.id}">+</button>
+                    <!-- 精致的垃圾桶图标垃圾回收按钮 -->
+                    <button class="btn btn-link text-danger ms-2 p-0 remove-item" data-product-id="${item.id}" style="font-size: 1.1rem; line-height: 1;">
+                      <i class="bi bi-trash-fill"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        drawerItemsList.insertAdjacentHTML('beforeend', itemElement);
+      });
+      drawerTotal.textContent = total.toFixed(2);
+    }
+    updateCartCount();
+    localStorage.setItem('cart', JSON.stringify(cart));
+  }
+
+  // 添加商品到购物车（此函数应在商品列表页中调用）
+  function addToCart(product) {
+    const existingItem = cart.find(item => item.id === product.id);
+    if (existingItem) {
+      existingItem.quantity++;
+    } else {
+      cart.push({
+        id: product.id,
+        name: product.name,
+        price: product.sell_price, 
+        image_url: product.image_url,
+        quantity: 1
+      });
+    }
+    updateCartDrawer();
+  }
+
+  // 购物车数量增减和删除事件监听
+  document.getElementById('drawer-items-list').addEventListener('click', function(event) {
+    const target = event.target.closest('button');
+    if (!target) return;
+
+    const productId = parseInt(target.dataset.productId);
+    let itemIndex = cart.findIndex(item => item.id === productId);
+
+    if (itemIndex === -1) return;
+
+    if (target.classList.contains('increase-quantity')) {
+      cart[itemIndex].quantity++;
+    } else if (target.classList.contains('decrease-quantity')) {
+      if (cart[itemIndex].quantity > 1) {
+        cart[itemIndex].quantity--;
+      } else {
+        cart.splice(itemIndex, 1);
+      }
+    } else if (target.classList.contains('remove-item')) {
+      cart.splice(itemIndex, 1);
+    }
+    updateCartDrawer();
+  });
+
+  // 登出功能
+  document.getElementById('logoutBtn').addEventListener('click', async function() {
+    try {
+      await axios.post('/api/logout');
+      localStorage.removeItem('cart');
+      window.location.href = '/';
+    } catch (error) {
+      console.error('Logout failed:', error);
+      alert('登出失败，请重试。');
+    }
+  });
+
+  // 页面加载时初始化购物车
+  document.addEventListener('DOMContentLoaded', () => {
+    updateCartDrawer();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<%- include('header.ejs', { user: user }) %>
+
+    <div class="row justify-content-center mt-5">
+      <div class="col-lg-9 col-md-10">
+        <h3 class="mb-4">结算页面</h3>
+
+        <div class="card shadow-sm mb-4">
+          <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0">收货地址</h5>
+          </div>
+          <div class="card-body">
+            <form id="shippingAddressForm">
+              <div class="mb-3">
+                <label for="name" class="form-label fw-bold">收货人姓名:</label>
+                <input type="text" class="form-control" id="name" value="<%= user.name || '' %>" placeholder="请输入姓名" required>
+              </div>
+              <div class="mb-3">
+                <label for="phone" class="form-label fw-bold">联系电话:</label>
+                <input type="tel" class="form-control" id="phone" value="<%= user.phone || '' %>" placeholder="请输入电话号码" required>
+              </div>
+              <div class="mb-3">
+                <label for="address" class="form-label fw-bold">详细地址:</label>
+                <textarea class="form-control" id="address" rows="3" placeholder="请输入详细送货地址" required><%= user.address || '' %></textarea>
+              </div>
+              <p class="text-muted"><small>您可以前往 <a href="/profile">会员中心</a> 页面修改默认地址。</small></p>
+            </form>
+          </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+          <div class="card-header bg-success text-white py-3">
+            <h5 class="mb-0">订单商品</h5>
+          </div>
+          <div class="card-body p-0">
+            <!-- 响应式表格容器 -->
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0" id="checkout-table">
+                <thead class="table-light">
+                  <tr>
+                    <th scope="col">商品</th>
+                    <th scope="col" class="text-center" style="width: 100px;">单价</th>
+                    <th scope="col" class="text-center" style="width: 80px;">数量</th>
+                    <th scope="col" class="text-end" style="width: 120px;">小计</th>
+                  </tr>
+                </thead>
+                <tbody id="checkout-items-list">
+                  <!-- 购物车商品将由 JS 动态加载 -->
+                </tbody>
+              </table>
+            </div>
+            
+            <div id="checkout-empty-msg" class="text-center py-5 d-none">
+              <p class="text-muted fs-5">购物车是空的，请先添加商品。</p>
+              <a href="/products" class="btn btn-outline-primary">去购物</a>
+            </div>
+          </div>
+          <div class="card-footer bg-light d-flex justify-content-between align-items-center py-3">
+            <span class="fs-5 fw-bold text-muted">订单总计:</span>
+            <span class="fs-3 fw-bold text-danger">RM <span id="checkout-total">0.00</span></span>
+          </div>
+        </div>
+
+        <button id="placeOrderBtn" class="btn btn-primary btn-lg w-100 py-3 shadow-lg">提交订单</button>
+        <!-- 移除了原有的局部 message alert 框 -->
+
+      </div>
+    </div>
+
+    <!-- 内联 JavaScript -->
+    <script>
+      let cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const checkoutItemsList = document.getElementById('checkout-items-list');
+      const checkoutTable = document.getElementById('checkout-table');
+      const checkoutEmptyMsg = document.getElementById('checkout-empty-msg');
+      const checkoutTotal = document.getElementById('checkout-total');
+      const placeOrderBtn = document.getElementById('placeOrderBtn');
+
+      const shippingNameInput = document.getElementById('name');
+      const shippingPhoneInput = document.getElementById('phone');
+      const shippingAddressInput = document.getElementById('address');
+
+      function renderCheckoutItems() {
+        checkoutItemsList.innerHTML = '';
+        if (cart.length === 0) {
+          checkoutEmptyMsg.classList.remove('d-none');
+          checkoutTable.classList.add('d-none'); // 隐藏表格
+          placeOrderBtn.disabled = true; // 购物车为空，禁用提交按钮
+        } else {
+          checkoutEmptyMsg.classList.add('d-none');
+          checkoutTable.classList.remove('d-none'); // 显示表格
+          placeOrderBtn.disabled = false;
+          let total = 0;
+          cart.forEach(item => {
+            total += item.price * item.quantity;
+            const itemElement = `
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <img src="${item.image_url || '/uploads/default.jpg'}" class="me-2 rounded flex-shrink-0 shadow-sm" alt="${item.name}" style="width: 45px; height: 45px; min-width: 45px; object-fit: cover;">
+                    <div class="fw-bold text-wrap" style="font-size: 0.9rem; max-width: 200px;">${item.name}</div>
+                  </div>
+                </td>
+                <td class="text-center text-nowrap" style="font-size: 0.9rem;">RM ${item.price.toFixed(2)}</td>
+                <td class="text-center" style="font-size: 0.9rem;">${item.quantity}</td>
+                <td class="text-end fw-bold text-danger text-nowrap" style="font-size: 0.9rem;">RM ${(item.price * item.quantity).toFixed(2)}</td>
+              </tr>
+            `;
+            checkoutItemsList.insertAdjacentHTML('beforeend', itemElement);
+          });
+          checkoutTotal.textContent = total.toFixed(2);
+        }
+      }
+
+      placeOrderBtn.addEventListener('click', async function() {
+        if (cart.length === 0) {
+          Swal.fire({
+            icon: 'warning',
+            title: '购物车为空',
+            text: '您的购物车里还没有商品，无法提交订单。',
+            confirmButtonColor: '#ff5000'
+          });
+          return;
+        }
+
+        const shippingAddress = shippingAddressInput.value.trim();
+        const shippingName = shippingNameInput.value.trim();
+        const shippingPhone = shippingPhoneInput.value.trim();
+
+        if (!shippingAddress || !shippingName || !shippingPhone) {
+          Swal.fire({
+            icon: 'warning',
+            title: '请完善收货信息',
+            text: '请填写完整的收货人姓名、联系电话和详细送货地址。',
+            confirmButtonColor: '#ff5000'
+          });
+          return;
+        }
+
+        // 构造 cart_items 数组以匹配后端 API 期望的格式
+        const orderItems = cart.map(item => ({
+          product_id: item.id,
+          quantity: item.quantity
+        }));
+
+        try {
+          placeOrderBtn.disabled = true; // 禁用按钮防止重复提交
+          placeOrderBtn.textContent = '正在提交...';
+
+          const response = await axios.post('/api/orders', {
+            cart_items: orderItems,
+            shipping_address: `${shippingName} (${shippingPhone}), ${shippingAddress}` // 将姓名电话地址合并
+          });
+
+          // 清空本地购物车
+          localStorage.removeItem('cart'); 
+          cart = []; 
+
+          // 使用 SweetAlert2 展示成功弹窗
+          Swal.fire({
+            icon: 'success',
+            title: '订单提交成功！',
+            html: `订单已生成。<br>订单号：<strong>${response.data.order_sn}</strong>`,
+            showConfirmButton: false,
+            timer: 2000
+          }).then(() => {
+            // 成功后直接跳转到新做好的“我的订单”页面
+            window.location.href = '/orders'; 
+          });
+
+        } catch (error) {
+          const errorMessage = error.response?.data?.message || '提交订单失败，请重试。';
+          
+          Swal.fire({
+            icon: 'error',
+            title: '订单提交失败',
+            text: errorMessage,
+            confirmButtonColor: '#ff5000'
+          });
+          console.error('Place order error:', error);
+        } finally {
+          placeOrderBtn.disabled = false;
+          placeOrderBtn.textContent = '提交订单';
+        }
+      });
+
+      // 页面加载时执行
+      document.addEventListener('DOMContentLoaded', () => {
+        renderCheckoutItems();
+      });
+    </script>
+
+<%- include('footer.ejs') %>

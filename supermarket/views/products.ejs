@@ -1,0 +1,182 @@
+<%- include('header.ejs', { user: user }) %>
+
+    <!-- 添加局部样式以支持左侧固定栏 -->
+    <style>
+      @media (min-width: 768px) {
+        .sticky-sidebar {
+          position: sticky;
+          top: 90px; /* 避开固定的导航栏 */
+          height: calc(100vh - 120px);
+          overflow-y: auto; /* 如果内容过多允许侧边栏内部滚动 */
+        }
+      }
+    </style>
+
+    <div class="row mb-4">
+      <!-- 左侧栏：添加了 .sticky-sidebar 类 -->
+      <div class="col-md-3">
+        <div class="sticky-sidebar">
+          <div class="card shadow-sm mb-3">
+            <div class="card-header bg-primary text-white fw-bold">
+              <i class="bi bi-list-ul"></i> 商品分类
+            </div>
+            <ul class="list-group list-group-flush" id="category-filter-list">
+              <li class="list-group-item active" data-category-id="all">
+                <a href="#" class="text-decoration-none text-dark d-block">所有商品</a>
+              </li>
+              <% categories.forEach(function(category) { %>
+                <li class="list-group-item" data-category-id="<%= category.id %>">
+                  <a href="#" class="text-decoration-none text-dark d-block"><%= category.name %></a>
+                </li>
+              <% }); %>
+            </ul>
+          </div>
+          <div class="card shadow-sm">
+            <div class="card-header bg-info text-white fw-bold">
+              <i class="bi bi-search"></i> 搜索商品
+            </div>
+            <div class="card-body">
+              <div class="input-group">
+                <input type="text" class="form-control" id="product-search-input" placeholder="输入商品名称...">
+                <button class="btn btn-outline-secondary" type="button" id="product-search-btn"><i class="bi bi-search"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧商品区域：移除了“商品列表”标题 -->
+      <div class="col-md-9">
+        <div id="product-list-container" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+          <!-- 商品卡片将由 JavaScript 动态加载 -->
+          <div class="col text-center py-5 d-none" id="no-products-message">
+            <p class="text-muted fs-5">暂时没有找到商品。</p>
+            <img src="https://img.icons8.com/plasticine/100/000000/empty-box.png" alt="No Products" style="opacity: 0.6;">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 内联 JavaScript (用于商品列表的交互逻辑) -->
+    <script>
+      const productListContainer = document.getElementById('product-list-container');
+      const categoryFilterList = document.getElementById('category-filter-list');
+      const productSearchInput = document.getElementById('product-search-input');
+      const productSearchBtn = document.getElementById('product-search-btn');
+      const noProductsMessage = document.getElementById('no-products-message');
+
+      let currentCategoryId = 'all';
+      let currentSearchTerm = '';
+
+      // 渲染商品列表
+      function renderProducts(products) {
+        productListContainer.innerHTML = ''; // 清空现有商品
+        if (products.length === 0) {
+          noProductsMessage.classList.remove('d-none');
+          return;
+        } else {
+          noProductsMessage.classList.add('d-none');
+        }
+
+        products.forEach(product => {
+          const imageUrl = product.image_url && product.image_url.startsWith('/uploads/') 
+                           ? product.image_url 
+                           : '/uploads/default.jpg'; // 假设有一个默认图片
+          const productCard = `
+            <div class="col">
+              <div class="card product-card">
+                <img src="${imageUrl}" class="card-img-top" alt="${product.name}">
+                <div class="card-body">
+                  <h5 class="card-title">${product.name}</h5>
+                  <p class="card-text">${product.description || '暂无描述'}</p>
+                  <div class="mt-auto"> 
+                    <span class="product-price">RM ${Number(product.sell_price).toFixed(2)}</span>
+                    <p class="card-text mt-1"><small class="text-muted">库存: ${product.stock}</small></p>
+                  </div>
+                </div>
+                <div class="card-footer bg-white border-top-0 d-grid">
+                  <button class="btn btn-primary add-to-cart-btn" data-product-id="${product.id}"
+                          data-product-name="${product.name}"
+                          data-product-price="${product.sell_price}"
+                          data-product-image="${imageUrl}"
+                          ${product.stock === 0 ? 'disabled' : ''}>
+                    ${product.stock === 0 ? '已售罄' : '<i class="bi bi-cart-plus"></i> 加入购物车'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+          productListContainer.insertAdjacentHTML('beforeend', productCard);
+        });
+
+        // 重新绑定加入购物车按钮事件
+        document.querySelectorAll('.add-to-cart-btn').forEach(button => {
+          button.addEventListener('click', function() {
+            const product = {
+              id: parseInt(this.dataset.productId),
+              name: this.dataset.productName,
+              sell_price: parseFloat(this.dataset.productPrice),
+              image_url: this.dataset.productImage
+            };
+            addToCart(product);
+            Swal.fire({
+              icon: 'success',
+              title: '已加入购物车',
+              text: `${product.name} 已添加到购物车！`,
+              timer: 1000,
+              showConfirmButton: false,
+              position: 'center'
+            });
+          });
+        });
+      }
+
+      // 获取并渲染商品
+      async function fetchAndRenderProducts() {
+        try {
+          let url = '/api/products?1=1';
+          if (currentCategoryId !== 'all') {
+            url += `&category_id=${currentCategoryId}`;
+          }
+          if (currentSearchTerm) {
+            url += `&search=${currentSearchTerm}`;
+          }
+          const response = await axios.get(url);
+          renderProducts(response.data);
+        } catch (error) {
+          console.error('Failed to fetch products:', error);
+          productListContainer.innerHTML = '<div class="col"><div class="alert alert-danger">加载商品失败，请稍后重试。</div></div>';
+        }
+      }
+
+      // 分类筛选事件
+      categoryFilterList.addEventListener('click', function(event) {
+        event.preventDefault();
+        const target = event.target.closest('li');
+        if (target) {
+          document.querySelectorAll('#category-filter-list .list-group-item').forEach(item => item.classList.remove('active'));
+          target.classList.add('active');
+          currentCategoryId = target.dataset.categoryId;
+          fetchAndRenderProducts();
+        }
+      });
+
+      // 搜索功能事件
+      productSearchBtn.addEventListener('click', function() {
+        currentSearchTerm = productSearchInput.value.trim();
+        fetchAndRenderProducts();
+      });
+
+      productSearchInput.addEventListener('keypress', function(event) {
+        if (event.key === 'Enter') {
+          productSearchBtn.click();
+        }
+      });
+
+      // 页面加载时执行
+      document.addEventListener('DOMContentLoaded', () => {
+        fetchAndRenderProducts();
+      });
+    </script>
+
+<%- include('footer.ejs') %>

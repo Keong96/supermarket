@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>超市系统 - 商品列表</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- 内联 CSS -->
+    <style>
+      :root {
+        --primary-color: #ff5000;
+        --secondary-bg: #fff0e8;
+        --text-dark: #333;
+        --text-light: #666;
+        --shadow-light: rgba(0,0,0,0.08); 
+        --shadow-medium: rgba(0,0,0,0.15);
+        --success-color: #28a745;
+        --danger-color: #dc3545;
+      }
+
+      body {
+        font-family: 'Noto Sans SC', sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+        background-color: #f8f9fa;
+        color: var(--text-dark);
+      }
+
+      /* 通用按钮样式 */
+      .btn-primary {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        font-weight: 600;
+        border-radius: 8px;
+        transition: all 0.3s ease-in-out;
+      }
+      .btn-primary:hover {
+        background-color: #e64a00;
+        border-color: #e64a00;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(255, 80, 0, 0.2);
+      }
+      .btn-primary:active {
+        background-color: #cc4200 !important;
+        border-color: #cc4200 !important;
+        transform: translateY(0);
+      }
+
+      /* Navbar 样式 */
+      .navbar {
+        background-color: #fff !important;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+        box-shadow: 0 4px 12px var(--shadow-light) !important;
+        padding: 0.8rem 0;
+      }
+      .navbar-brand {
+        font-weight: 700;
+        font-size: 1.5rem;
+        color: var(--primary-color) !important;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .navbar-brand i {
+          font-size: 1.8rem;
+      }
+      .nav-link {
+        font-weight: 500;
+        color: var(--text-dark) !important;
+        transition: color 0.2s ease-in-out;
+      }
+      .nav-link:hover, .nav-link.active {
+        color: var(--primary-color) !important;
+      }
+      .nav-link.active {
+        position: relative;
+      }
+      .nav-link.active::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: -5px;
+        width: 60%;
+        height: 3px;
+        background-color: var(--primary-color);
+        border-radius: 2px;
+      }
+
+      .navbar-text {
+        color: var(--text-light);
+        font-size: 0.95rem;
+      }
+      .navbar-text .fw-bold {
+        color: var(--primary-color);
+      }
+
+      /* 购物车按钮 */
+      .cart-button {
+        position: relative;
+        padding: 0.5rem 1rem;
+        border-radius: 25px;
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        color: #fff;
+        font-weight: 600;
+        transition: all 0.2s ease-in-out;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .cart-button:hover {
+        background-color: #e64a00;
+        border-color: #e64a00;
+        color: #fff;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(255, 80, 0, 0.2);
+      }
+      .cart-button .badge {
+        background-color: #f72c2c !important;
+        color: #fff;
+        border-radius: 50%;
+        padding: 0.35em 0.6em;
+        font-size: 0.75em;
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        border: 2px solid #fff;
+      }
+
+      /* 登出按钮 */
+      #logoutBtn {
+        border-radius: 8px;
+        font-weight: 500;
+        color: var(--text-light);
+        border-color: #ced4da;
+        transition: all 0.2s ease-in-out;
+      }
+      #logoutBtn:hover {
+        color: var(--primary-color);
+        border-color: var(--primary-color);
+        box-shadow: 0 2px 8px rgba(255, 80, 0, 0.1);
+      }
+
+      .product-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 6px 16px var(--shadow-light);
+        transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .product-card:hover {
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 0 12px 24px var(--shadow-medium);
+      }
+      .product-card img {
+        height: 350px;
+        object-fit: cover;
+        border-radius: 0;
+        transition: transform 0.3s ease-in-out;
+      }
+      .product-card:hover img {
+        transform: scale(1.05);
+      }
+      .product-card .card-body {
+        padding: 1.25rem;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+      }
+      .product-card .card-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        min-height: 2.8em;
+        color: var(--text-dark);
+        margin-bottom: 0.5rem;
+      }
+      .product-card .card-text {
+        font-size: 0.95rem;
+        color: var(--text-light);
+        flex-grow: 1;
+        margin-bottom: 1rem;
+      }
+      .product-card .card-footer {
+        background-color: #fff;
+        border-top: none;
+        padding: 0 1.25rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .product-price {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--danger-color);
+        margin-bottom: 0.75rem;
+      }
+      .product-price small {
+        font-size: 0.8em;
+        color: var(--text-light);
+        text-decoration: line-through;
+        margin-left: 5px;
+      }
+      .btn-add-to-cart {
+        width: 100%;
+        font-weight: 600;
+        padding: 0.75rem 1rem;
+      }
+
+      /* 购物车侧边栏 Offcanvas */
+      .offcanvas {
+        border-radius: 15px 0 0 15px;
+        box-shadow: -8px 0 20px rgba(0,0,0,0.1);
+        transition: transform 0.3s ease-in-out;
+      }
+      .offcanvas-header {
+        padding: 1.5rem;
+        background-color: var(--primary-color);
+        color: #fff;
+        border-bottom: none;
+        border-radius: 15px 0 0 0;
+      }
+      .offcanvas-header .offcanvas-title {
+        font-weight: 700;
+        font-size: 1.8rem;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .offcanvas-header .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+        opacity: 0.8;
+      }
+      .offcanvas-body {
+        padding: 0;
+        overflow-y: auto;
+      }
+      .offcanvas-footer {
+        padding: 1.5rem;
+        border-top: 1px solid rgba(0, 0, 0, 0.05);
+        background-color: #fefefe;
+        border-radius: 0 0 0 15px;
+        box-shadow: 0 -4px 10px rgba(0,0,0,0.05);
+      }
+      .offcanvas-footer .h4 {
+        color: var(--danger-color);
+      }
+      .offcanvas-footer .btn-primary {
+        padding: 1rem 0;
+        font-size: 1.1rem;
+        border-radius: 10px;
+      }
+
+      /* 购物车商品列表项 - 针对手机端进行了卡片优化 */
+      .list-group-item {
+        border-left: none;
+        border-right: none;
+        padding: 1.25rem 1rem;
+        transition: background-color 0.2s ease-in-out;
+      }
+      .list-group-item:hover {
+        background-color: #fcfcfc;
+      }
+      .cart-item-image {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid rgba(0,0,0,0.05);
+      }
+      
+      /* 支持标题最多显示2行 */
+      .text-truncate-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .list-group-item h6 {
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: var(--text-dark);
+        margin-bottom: 0px;
+        line-height: 1.3;
+      }
+      .cart-item-controls .btn-sm {
+        width: 28px;
+        height: 28px;
+        font-size: 0.9rem;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        border-color: #e9ecef;
+        color: var(--text-light);
+        padding: 0;
+      }
+      .cart-item-controls .btn-sm:hover {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+      }
+      .cart-item-controls span.fw-bold {
+        min-width: 25px;
+        text-align: center;
+        font-size: 0.9rem;
+      }
+
+      /* 空购物车样式 */
+      #drawer-empty-msg {
+        padding: 3rem 1.5rem;
+      }
+      #drawer-empty-msg img {
+        opacity: 0.3;
+        width: 80px;
+        height: 80px;
+        margin-top: 15px;
+      }
+      
+      /* index.ejs 页面中的特定样式 */
+      main.container-fluid {
+        padding-top: 90px !important;
+        padding-bottom: 30px !important;
+      }
+      .card-header.bg-primary {
+        background-color: var(--primary-color) !important;
+        border-radius: 12px 12px 0 0 !important;
+        padding: 0.75rem 1.25rem;
+      }
+      .card-header.bg-info {
+        background-color: #0d6efd !important;
+        border-radius: 12px 12px 0 0 !important;
+        padding: 0.75rem 1.25rem;
+      }
+      .list-group-item {
+        border-color: rgba(0,0,0,0.05);
+      }
+      .list-group-item.active {
+        background-color: var(--secondary-bg) !important;
+        border-color: var(--primary-color) !important;
+        border-left: 3px solid var(--primary-color) !important;
+        color: var(--primary-color) !important;
+        font-weight: 600;
+      }
+      .list-group-item.active a {
+        color: var(--primary-color) !important;
+      }
+      .list-group-item a {
+        color: var(--text-dark) !important;
+        transition: color 0.2s ease-in-out;
+      }
+      .list-group-item:hover:not(.active) a {
+        color: var(--primary-color) !important;
+      }
+      .input-group .form-control:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 0.25rem rgba(255, 80, 0, 0.2);
+      }
+      .input-group .btn-outline-secondary {
+        border-color: #ced4da;
+        color: var(--text-light);
+      }
+      .input-group .btn-outline-secondary:hover {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        color: #fff;
+      }
+      #no-products-message img {
+        opacity: 0.3 !important;
+      }
+
+      /* 侧边栏固定定位 (仅在桌面端 > 991.98px 生效) */
+      @media (min-width: 992px) {
+        .row.mb-4 > .col-md-3 {
+          position: sticky;
+          top: 95px; /* 留出足够的高度避免和 fixed navbar 重叠 */
+          height: calc(100vh - 125px); /* 高度自适应视口 */
+          overflow-y: auto; /* 侧边栏内部内容若过多，支持内部独立滚动 */
+          z-index: 100;
+          scrollbar-width: none; /* Firefox 隐藏多余滚动条 */
+          -ms-overflow-style: none; /* IE/Edge 隐藏多余滚动条 */
+        }
+        .row.mb-4 > .col-md-3::-webkit-scrollbar {
+          display: none; /* Chrome/Safari/Opera 隐藏多余滚动条 */
+        }
+      }
+
+      /* 响应式调整 */
+      @media (max-width: 991.98px) {
+        .navbar-collapse {
+          padding-top: 1rem;
+          padding-bottom: 1rem;
+          background-color: #fff;
+          border-top: 1px solid rgba(0,0,0,0.05);
+        }
+        .navbar-nav {
+          margin-bottom: 1rem !important;
+        }
+        .navbar-text {
+          margin-bottom: 1rem;
+          display: block;
+          text-align: center;
+        }
+        .nav-link.active::after {
+          display: none;
+        }
+        .navbar-controls {
+          flex-direction: column;
+          gap: 10px;
+        }
+        .cart-button, #logoutBtn {
+          width: 100%;
+          margin-bottom: 0.75rem !important;
+          justify-content: center;
+        }
+        .cart-button {
+          margin-right: 0 !important;
+        }
+        main.container-fluid {
+            padding-top: 20px !important;
+        }
+        .offcanvas {
+            max-width: 95%;
+        }
+        .row.mb-4 > .col-md-3 {
+          display: flex;
+          flex-direction: column;
+        }
+        .row.mb-4 > .col-md-3 .card:first-child {
+          order: 2;
+          margin-bottom: 1rem !important;
+        }
+        .row.mb-4 > .col-md-3 .card:last-child {
+          order: 1;
+          margin-bottom: 1rem !important;
+        }
+        /* 分类改成横向滑动 */
+        #category-filter-list {
+          display: flex;
+          overflow-x: auto;
+          flex-wrap: nowrap;
+          padding: 0;
+          border-bottom: 1px solid #eee;
+        }
+        #category-filter-list::-webkit-scrollbar {
+          display: none;
+        }
+        #category-filter-list .list-group-item {
+          flex: 0 0 auto;
+          border: none;
+          background: transparent;
+          padding: .75rem 1rem;
+        }
+        #category-filter-list .list-group-item.active {
+          border-left: none !important;
+          border-bottom: 3px solid var(--primary-color) !important;
+          border-radius: 0;
+          background: transparent !important;
+        }
+        #product-list-container > .col {
+          flex: 0 0 50%;
+          max-width: 50%;
+        }
+        .product-card img {
+          height: 160px;
+        }
+        .product-card .card-title {
+          font-size: 1rem;
+          min-height: auto;
+        }
+        .product-price {
+          font-size: 1.2rem;
+        }
+        .product-card .card-body,
+        .product-card .card-footer {
+          padding: 0.75rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm fixed-top">
+      <div class="container-fluid container-xl"> <!-- 使用 container-xl 宽度更大 -->
+        <a class="navbar-brand" href="/products">
+            <i class="bi bi-shop"></i> 智慧超市
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item">
+              <a class="nav-link" aria-current="page" href="/products">商品</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="/profile">会员中心</a>
+            </li>
+            <!-- 新增：“我的订单”页面入口 -->
+            <li class="nav-item">
+              <a class="nav-link" href="/orders">我的订单</a>
+            </li>
+            <% if (user && user.is_admin) { %>
+              <li class="nav-item">
+                <a class="nav-link text-danger fw-bold" href="/admin">管理员后台</a>
+              </li>
+            <% } %>
+          </ul>
+          <div class="d-flex align-items-center navbar-controls">
+            <span class="navbar-text me-3 d-none d-lg-block"> <!-- 大屏幕显示欢迎语 -->
+              欢迎, <span class="fw-bold"><%= user.username %></span>!
+            </span>
+            <button class="btn cart-button me-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer" aria-controls="cartDrawer">
+              <i class="bi bi-cart-fill"></i> 购物车
+              <span id="cartItemCount" class="position-absolute top-0 start-100 translate-middle badge rounded-pill">
+                0
+                <span class="visually-hidden">购物车商品数量</span>
+              </span>
+            </button>
+            <button id="logoutBtn" class="btn btn-outline-secondary">登出</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- 简易购物车侧边栏 (Bootstrap Offcanvas) -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="cartDrawer" style="max-width: 85%;">
+      <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="cartDrawerLabel">
+            <i class="bi bi-cart-fill"></i> 我的购物车
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+      </div>
+      <div class="offcanvas-body">
+        <div id="drawer-items-list" class="list-group list-group-flush">
+          <!-- 由 JS 填充内容 -->
+        </div>
+        <div id="drawer-empty-msg" class="text-center py-5 d-none">
+          <p class="text-muted mb-2 fs-5">购物车是空的</p>
+          <p class="text-muted">快去选购心仪的商品吧！</p>
+          <img src="https://img.icons8.com/color/96/000000/shopping-basket-2.png" alt="Empty Cart">
+        </div>
+      </div>
+      <div class="offcanvas-footer">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="fw-bold text-muted fs-5">合计</span>
+          <span class="h3 fw-bold text-danger mb-0">RM <span id="drawer-total">0.00</span></span>
+        </div>
+        <a href="/checkout" class="btn btn-primary w-100 py-3 shadow">去结算</a>
+      </div>
+    </div>
+
+    <main class="container-fluid py-4">
